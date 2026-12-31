@@ -12,14 +12,39 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Replace launcher icons with new-logo.png
+      - name: Set app name and launcher icon from new-logo.png
         run: |
+          mkdir -p app/src/main/res/values
+          cat > app/src/main/res/values/strings.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">PINDUODUO PH</string>
+          </resources>
+          EOF
+
           if [ -f "new-logo.png" ]; then
+            mkdir -p app/src/main/res/drawable-nodpi
+            cp -f new-logo.png app/src/main/res/drawable-nodpi/pdd_launcher_icon.png
+
             for dir in app/src/main/res/mipmap-*; do
               [ -d "$dir" ] || continue
+              case "$dir" in
+                *anydpi*) continue ;;
+              esac
               cp -f new-logo.png "$dir/ic_launcher.png"
-              [ -f "$dir/ic_launcher_round.png" ] && cp -f new-logo.png "$dir/ic_launcher_round.png"
+              cp -f new-logo.png "$dir/ic_launcher_round.png"
+              cp -f new-logo.png "$dir/ic_launcher_foreground.png"
             done
+
+            mkdir -p app/src/main/res/mipmap-anydpi-v26
+            cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://android.com">
+              <background android:drawable="@android:color/white" />
+              <foreground android:drawable="@drawable/pdd_launcher_icon" />
+          </adaptive-icon>
+          EOF
+            cp -f app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
           fi
 
       - name: Set up JDK 17
@@ -32,10 +57,12 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
+        run: |
+          gradle assembleDebug --no-daemon
+          cp -f app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/PINDUODUO-PH.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: pinduoduo-ph-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: PINDUODUO-PH-apk
+          path: app/build/outputs/apk/debug/PINDUODUO-PH.apk
