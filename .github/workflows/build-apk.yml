@@ -12,6 +12,16 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Replace launcher icons with new-logo.png
+        run: |
+          if [ -f "new-logo.png" ]; then
+            for dir in app/src/main/res/mipmap-*; do
+              [ -d "$dir" ] || continue
+              cp -f new-logo.png "$dir/ic_launcher.png"
+              [ -f "$dir/ic_launcher_round.png" ] && cp -f new-logo.png "$dir/ic_launcher_round.png"
+            done
+          fi
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
