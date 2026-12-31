@@ -22,18 +22,19 @@ jobs:
           </resources>
           EOF
 
-          if [ -f "new-logo.png" ]; then
+          LOGO_FILE=$(find . -maxdepth 2 -iname "new-logo.png" | head -n 1)
+          if [ -n "$LOGO_FILE" ]; then
             mkdir -p app/src/main/res/drawable-nodpi
-            cp -f new-logo.png app/src/main/res/drawable-nodpi/pdd_launcher_icon.png
+            cp -f "$LOGO_FILE" app/src/main/res/drawable-nodpi/pdd_launcher_icon.png
 
             for dir in app/src/main/res/mipmap-*; do
               [ -d "$dir" ] || continue
               case "$dir" in
                 *anydpi*) continue ;;
               esac
-              cp -f new-logo.png "$dir/ic_launcher.png"
-              cp -f new-logo.png "$dir/ic_launcher_round.png"
-              cp -f new-logo.png "$dir/ic_launcher_foreground.png"
+              cp -f "$LOGO_FILE" "$dir/ic_launcher.png"
+              cp -f "$LOGO_FILE" "$dir/ic_launcher_round.png"
+              cp -f "$LOGO_FILE" "$dir/ic_launcher_foreground.png"
             done
 
             mkdir -p app/src/main/res/mipmap-anydpi-v26
