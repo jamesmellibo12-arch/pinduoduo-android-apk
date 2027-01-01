@@ -50,12 +50,46 @@ jobs:
 
       - name: Disable native pull-to-refresh spinner
         run: |
-          find app/src/main -type f \( -name "*.java" -o -name "*.kt" \) -exec sed -i \
-            -e 's/setEnabled(true)/setEnabled(false)/g' \
-            -e 's/isEnabled = true/isEnabled = false/g' {} +
-          find app/src/main/res -type f -name "*.xml" -exec sed -i \
-            -e 's/androidx\.swiperefreshlayout\.widget\.SwipeRefreshLayout/FrameLayout/g' \
-            -e 's/android\.support\.v4\.widget\.SwipeRefreshLayout/FrameLayout/g' {} +
+          python3 - << 'PY'
+          import pathlib, re
+
+          for p in pathlib.Path("app/src/main").rglob("*"):
+              if not p.is_file():
+                  continue
+              if p.suffix in (".java", ".kt"):
+                  txt = p.read_text(encoding="utf-8", errors="ignore")
+                  orig = txt
+                  txt = re.sub(r"\.setRefreshing\s*\(\s*true\s*\)", ".setRefreshing(false)", txt)
+                  txt = re.sub(r"\bisRefreshing\s*=\s*true\b", "isRefreshing = false", txt)
+                  txt = re.sub(
+                      r"(swipe\w*)\.(setEnabled|isEnabled)\s*(\(\s*true\s*\)|=\s*true)",
+                      lambda m: f"{m.group(1)}.setEnabled(false)" if "(" in m.group(3) else f"{m.group(1)}.isEnabled = false",
+                      txt,
+                      flags=re.IGNORECASE,
+                  )
+                  txt = re.sub(
+                      r"(swipe\w*)\.setOnRefreshListener\s*\(",
+                      r"\1.setEnabled(false); \1.setOnRefreshListener(",
+                      txt,
+                      flags=re.IGNORECASE,
+                  )
+                  txt = re.sub(
+                      r"(swipe\w*)\.setOnRefreshListener\s*\{",
+                      r"\1.isEnabled = false; \1.setOnRefreshListener {",
+                      txt,
+                      flags=re.IGNORECASE,
+                  )
+                  if txt != orig:
+                      print("PATCHED CODE:", p)
+                      p.write_text(txt, encoding="utf-8")
+              elif p.suffix == ".xml":
+                  txt = p.read_text(encoding="utf-8", errors="ignore")
+                  orig = txt
+                  txt = re.sub(r"\b[\w.]*SwipeRefreshLayout\b", "FrameLayout", txt)
+                  if txt != orig:
+                      print("PATCHED XML:", p)
+                      p.write_text(txt, encoding="utf-8")
+          PY
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
