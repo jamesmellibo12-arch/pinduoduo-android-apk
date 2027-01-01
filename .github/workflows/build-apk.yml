@@ -48,25 +48,15 @@ jobs:
             cp -f app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
           fi
 
-      - name: Disable native pull-to-refresh spinner
+      - name: Safely disable SwipeRefreshLayout without crashing
         run: |
           python3 - << 'PY'
           import pathlib, re
 
           for p in pathlib.Path("app/src/main").rglob("*"):
-              if not p.is_file():
-                  continue
-              if p.suffix in (".java", ".kt"):
+              if p.is_file() and p.suffix in (".java", ".kt"):
                   txt = p.read_text(encoding="utf-8", errors="ignore")
                   orig = txt
-                  txt = re.sub(r"\.setRefreshing\s*\(\s*true\s*\)", ".setRefreshing(false)", txt)
-                  txt = re.sub(r"\bisRefreshing\s*=\s*true\b", "isRefreshing = false", txt)
-                  txt = re.sub(
-                      r"(swipe\w*)\.(setEnabled|isEnabled)\s*(\(\s*true\s*\)|=\s*true)",
-                      lambda m: f"{m.group(1)}.setEnabled(false)" if "(" in m.group(3) else f"{m.group(1)}.isEnabled = false",
-                      txt,
-                      flags=re.IGNORECASE,
-                  )
                   txt = re.sub(
                       r"(swipe\w*)\.setOnRefreshListener\s*\(",
                       r"\1.setEnabled(false); \1.setOnRefreshListener(",
@@ -80,14 +70,7 @@ jobs:
                       flags=re.IGNORECASE,
                   )
                   if txt != orig:
-                      print("PATCHED CODE:", p)
-                      p.write_text(txt, encoding="utf-8")
-              elif p.suffix == ".xml":
-                  txt = p.read_text(encoding="utf-8", errors="ignore")
-                  orig = txt
-                  txt = re.sub(r"\b[\w.]*SwipeRefreshLayout\b", "FrameLayout", txt)
-                  if txt != orig:
-                      print("PATCHED XML:", p)
+                      print("SAFELY DISABLED SWIPE:", p)
                       p.write_text(txt, encoding="utf-8")
           PY
 
